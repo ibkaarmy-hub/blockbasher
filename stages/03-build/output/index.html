@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Block Basher</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --player-orange:#FF7A1A; --neon-green:#39FF14; --neon-pink:#FF2EA6;
+    --ui-cyan:#27E1FF; --sky-top:#FFD9A0; --sky-bottom:#FFB36B;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;overflow:hidden;font-family:"Baloo 2","Fredoka",system-ui,sans-serif;
+    background:linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bottom) 55%,#f4c9a3 100%);
+    user-select:none;-webkit-user-select:none;touch-action:none;}
+  #game{position:fixed;inset:0;}
+  #game canvas{display:block;}
+
+  /* Distance meter */
+  #meter-label{position:fixed;left:8px;top:7%;color:var(--ui-cyan);font-weight:800;font-size:13px;letter-spacing:1px;text-shadow:0 0 8px var(--ui-cyan);}
+  #meter{position:fixed;left:18px;top:10%;bottom:12%;width:34px;background:rgba(0,0,0,.25);border:2px solid var(--ui-cyan);border-radius:18px;box-shadow:0 0 12px var(--ui-cyan);overflow:hidden;}
+  #meter-fill{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,var(--ui-cyan),#0bb3d6);transition:height .12s linear;}
+  #dist-val{position:fixed;left:10px;bottom:9%;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 6px #000;}
+
+  /* Score / Level */
+  #stats{position:fixed;left:64px;bottom:26px;color:#fff;}
+  #score{font-size:44px;font-weight:800;color:#fff;text-shadow:0 0 10px var(--ui-cyan),0 3px 0 rgba(0,0,0,.25);line-height:1;}
+  #score small{font-size:17px;color:var(--ui-cyan);letter-spacing:2px;display:block;}
+  #level{margin-top:6px;font-size:22px;font-weight:700;color:var(--player-orange);text-shadow:0 0 8px #ff7a1a,0 2px 0 rgba(0,0,0,.25);}
+
+  /* Command icons */
+  #cmds{position:fixed;right:18px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:18px;}
+  .cmd{width:60px;height:60px;border-radius:50%;border:3px solid var(--ui-cyan);background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:26px;box-shadow:0 0 14px var(--ui-cyan);cursor:pointer;transition:transform .1s;}
+  .cmd:active{transform:scale(.92);}
+  #cmd-rocket{border-color:var(--neon-pink);box-shadow:0 0 14px var(--neon-pink);}
+
+  /* Power bar */
+  #power{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:240px;height:22px;background:rgba(0,0,0,.35);border:2px solid var(--neon-green);border-radius:14px;display:none;overflow:hidden;box-shadow:0 0 12px var(--neon-green);}
+  #make-castle{position:fixed;left:50%;top:14px;transform:translateX(-50%);font:800 19px "Baloo 2",sans-serif;color:#fff;background:var(--neon-pink);border:none;border-radius:16px;padding:13px 26px;cursor:pointer;box-shadow:0 0 18px var(--neon-pink);z-index:6;display:none;white-space:nowrap;}
+  #make-castle.show{display:block;}
+  #design-block{position:fixed;left:50%;top:68px;transform:translateX(-50%);font:800 19px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--ui-cyan);border:none;border-radius:16px;padding:13px 26px;cursor:pointer;box-shadow:0 0 18px var(--ui-cyan);z-index:6;display:none;white-space:nowrap;}
+  #design-block.show{display:block;}
+  #power-fill{height:100%;width:0%;background:linear-gradient(90deg,#39ff14,#ffd700,#ff2ea6);}
+
+  /* Hint + LEVEL UP */
+  #hint{position:fixed;left:50%;top:128px;transform:translateX(-50%);color:#fff;font-weight:700;font-size:18px;text-shadow:0 0 8px #000;background:rgba(0,0,0,.25);padding:6px 16px;border-radius:12px;opacity:0;transition:opacity .3s;text-align:center;}
+  #levelup{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;}
+  #levelup.show{opacity:1;animation:pop .9s ease;}
+  #levelup span{font-size:74px;font-weight:800;letter-spacing:3px;background:linear-gradient(90deg,#ff2ea6,#ffd700,#39ff14,#27e1ff,#ff2ea6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px rgba(255,255,255,.6);transform:rotate(-4deg);}
+  @keyframes pop{0%{transform:scale(.4)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+  /* Run end */
+  #end{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);}
+  #end.show{display:grid;}
+  #end .card{background:#1a1f2b;border:3px solid var(--ui-cyan);border-radius:22px;padding:34px 46px;text-align:center;box-shadow:0 0 30px var(--ui-cyan);}
+  #end h1{color:var(--player-orange);font-size:40px;text-shadow:0 0 12px #ff7a1a;}
+  #end p{color:#fff;font-size:22px;margin:10px 0;}
+  #end b{color:var(--ui-cyan);}
+  #relaunch{margin-top:14px;font:800 22px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--neon-green);border:none;border-radius:14px;padding:12px 28px;cursor:pointer;box-shadow:0 0 16px var(--neon-green);}
+  .ghost-btn{margin-top:14px;margin-left:10px;font:800 22px "Baloo 2",sans-serif;color:#fff;background:transparent;border:2px solid var(--ui-cyan);border-radius:14px;padding:12px 22px;cursor:pointer;}
+
+  /* Store */
+  #store{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.62);z-index:20;}
+  #store.show{display:grid;}
+  .store-card{background:#1a1f2b;border:3px solid var(--ui-cyan);border-radius:22px;padding:24px 28px;width:min(92vw,560px);box-shadow:0 0 30px var(--ui-cyan);}
+  .store-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .store-head h2{color:var(--ui-cyan);font-size:30px;letter-spacing:2px;text-shadow:0 0 10px var(--ui-cyan);}
+  .store-head .wallet{color:#ffd23f;font-size:22px;font-weight:800;}
+  #store-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .skin-card{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);border-radius:16px;padding:12px;text-align:center;}
+  .skin-card.selected{border-color:var(--neon-green);box-shadow:0 0 14px var(--neon-green);}
+  .skin-card .swatch{width:60px;height:60px;border-radius:12px;margin:0 auto 8px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:20px;text-shadow:0 1px 2px rgba(0,0,0,.5);}
+  .skin-name{color:#fff;font-size:13px;font-weight:700;margin-bottom:8px;min-height:32px;}
+  .skin-btn{font:800 13px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--ui-cyan);border:none;border-radius:10px;padding:8px 6px;cursor:pointer;width:100%;}
+  .skin-btn:disabled{background:var(--neon-green);cursor:default;}
+  #store-close{margin-top:18px;font:800 18px "Baloo 2",sans-serif;color:#fff;background:transparent;border:2px solid #fff;border-radius:12px;padding:8px 22px;cursor:pointer;}
+
+  /* Castle builder */
+  #builder{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.66);z-index:30;}
+  #builder.show{display:grid;}
+  .builder-card{background:#1a1f2b;border:3px solid var(--neon-pink);border-radius:22px;padding:22px 26px;width:min(94vw,520px);box-shadow:0 0 30px var(--neon-pink);text-align:center;}
+  .builder-card h2{color:var(--neon-pink);font-size:26px;letter-spacing:2px;text-shadow:0 0 10px var(--neon-pink);}
+  .builder-hint{color:#cfd3da;font-size:13px;margin:6px 0 14px;}
+  #builder-grid{display:grid;gap:4px;background:rgba(255,255,255,.05);padding:8px;border-radius:12px;}
+  .bcell{aspect-ratio:1;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);cursor:pointer;transition:background .08s;}
+  .bcell:hover{background:rgba(255,255,255,.2);}
+  .bcell.on{background:#8a8f99;border-color:#b9bec7;box-shadow:inset 0 0 4px rgba(0,0,0,.4);}
+  .builder-btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  #builder-save{font:800 18px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--neon-green);border:none;border-radius:12px;padding:10px 24px;cursor:pointer;box-shadow:0 0 14px var(--neon-green);}
+  .ghost-btn2{font:800 16px "Baloo 2",sans-serif;color:#fff;background:transparent;border:2px solid var(--ui-cyan);border-radius:12px;padding:9px 16px;cursor:pointer;}
+
+  /* Block designer */
+  #designer{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.66);z-index:30;}
+  #designer.show{display:grid;}
+  .designer-card{background:#1a1f2b;border:3px solid var(--ui-cyan);border-radius:22px;padding:24px 30px;width:min(92vw,420px);box-shadow:0 0 30px var(--ui-cyan);text-align:center;}
+  .designer-card h2{color:var(--ui-cyan);font-size:26px;letter-spacing:2px;text-shadow:0 0 10px var(--ui-cyan);margin-bottom:16px;}
+  #design-preview{width:110px;height:110px;margin:0 auto 18px;border-radius:18px;background:#ff7a1a;display:grid;place-items:center;font-size:44px;font-weight:800;color:#fff;}
+  .design-rows{display:flex;justify-content:center;gap:24px;margin-bottom:8px;}
+  .design-rows label{color:#fff;font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center;}
+  .design-rows input[type=color]{width:70px;height:46px;border:none;border-radius:10px;background:none;cursor:pointer;}
+  #design-save{font:800 18px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--neon-green);border:none;border-radius:12px;padding:10px 24px;cursor:pointer;box-shadow:0 0 14px var(--neon-green);}
+</style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="meter-label">DIST</div>
+  <div id="meter"><div id="meter-fill"></div></div>
+  <div id="dist-val">0m</div>
+
+  <div id="stats">
+    <div id="score"><small>SCORE</small>0</div>
+    <div id="level">LEVEL 0</div>
+  </div>
+
+  <div id="cmds">
+    <div id="cmd-rocket" class="cmd" title="Launch / Boost">🚀</div>
+    <div id="cmd-stop" class="cmd" title="Stop run">⏹️</div>
+    <div id="cmd-build" class="cmd" title="Build your castle">🏰</div>
+    <div id="cmd-shop" class="cmd" title="Skins / Store">🛒</div>
+    <div id="cmd-gear" class="cmd" title="Pause">⚙️</div>
+  </div>
+
+  <div id="power"><div id="power-fill"></div></div>
+  <button id="make-castle">🏰 MAKE YOUR OWN CASTLE</button>
+  <button id="design-block">🎨 DESIGN YOUR OWN BLOCK</button>
+  <div id="hint"></div>
+  <div id="levelup"><span>LEVEL UP!</span></div>
+
+  <div id="end">
+    <div class="card">
+      <h1>Whoops!</h1>
+      <p>Score <b id="end-score">0</b></p>
+      <p>Best <b id="end-best">0</b></p>
+      <p>Earned <b id="end-earned">0</b> 🪙 &nbsp;·&nbsp; Wallet <b id="end-wallet">0</b> 🪙</p>
+      <div>
+        <button id="relaunch">RELAUNCH</button>
+        <button id="end-shop" class="ghost-btn">SKINS</button>
+        <button id="end-build" class="ghost-btn">BUILD</button>
+        <button id="end-design" class="ghost-btn">DESIGN</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="designer">
+    <div class="designer-card">
+      <h2>DESIGN YOUR BLOCK</h2>
+      <div id="design-preview">:)</div>
+      <div class="design-rows">
+        <label>Body <input type="color" id="design-color" value="#ff7a1a"></label>
+        <label>Glow <input type="color" id="design-glow" value="#ff7a1a"></label>
+      </div>
+      <div class="builder-btns">
+        <button id="design-save">SAVE</button>
+        <button id="design-close" class="ghost-btn2">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="builder">
+    <div class="builder-card">
+      <h2>BUILD YOUR CASTLE</h2>
+      <p class="builder-hint">Tap cells to draw your castle — you'll smash through it on the track.</p>
+      <div id="builder-grid"></div>
+      <div class="builder-btns">
+        <button id="builder-save">SAVE</button>
+        <button id="builder-default" class="ghost-btn2">DEFAULT</button>
+        <button id="builder-clear" class="ghost-btn2">CLEAR</button>
+        <button id="builder-close" class="ghost-btn2">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="store">
+    <div class="store-card">
+      <div class="store-head"><h2>SKINS</h2><span class="wallet">🪙 <b id="coins-val">0</b></span></div>
+      <div id="store-grid"></div>
+      <button id="store-close">CLOSE</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+  { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

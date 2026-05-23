@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Block Basher — HUD Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --player-orange:#FF7A1A; --step-blue:#2E7DD1; --step-orange:#E8732B;
+    --canyon-peach:#F4C9A3; --sky-top:#FFD9A0; --sky-bottom:#FFB36B;
+    --grey-block:#8A8F99; --neon-green:#39FF14; --neon-pink:#FF2EA6;
+    --ui-cyan:#27E1FF; --ui-glow:#FFFFFF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;overflow:hidden;font-family:"Baloo 2","Fredoka",system-ui,sans-serif;}
+  /* placeholder scene backdrop */
+  #scene{position:fixed;inset:0;background:
+      linear-gradient(180deg,var(--sky-top) 0%,var(--sky-bottom) 45%,var(--canyon-peach) 100%);}
+  #scene::after{content:"";position:absolute;inset:0;background:
+      repeating-linear-gradient(180deg,transparent 0 60px,rgba(0,0,0,.04) 60px 120px);
+      opacity:.5;}
+  .glow{filter:drop-shadow(0 0 6px currentColor);}
+  /* Distance meter — left */
+  #meter{position:fixed;left:18px;top:10%;bottom:10%;width:34px;
+      background:rgba(0,0,0,.25);border:2px solid var(--ui-cyan);border-radius:18px;
+      box-shadow:0 0 12px var(--ui-cyan);overflow:hidden;}
+  #meter-fill{position:absolute;left:0;right:0;bottom:0;height:42%;
+      background:linear-gradient(180deg,var(--ui-cyan),#0bb3d6);border-radius:0 0 16px 16px;}
+  #meter-label{position:fixed;left:8px;top:7%;color:var(--ui-cyan);font-weight:800;
+      font-size:13px;letter-spacing:1px;text-shadow:0 0 8px var(--ui-cyan);}
+  #meter-zero{position:fixed;left:14px;bottom:8.5%;color:#fff;font-weight:700;font-size:12px;}
+  /* Score / Level — bottom left */
+  #stats{position:fixed;left:64px;bottom:26px;color:#fff;}
+  #score{font-size:46px;font-weight:800;color:var(--ui-glow);
+      text-shadow:0 0 10px var(--ui-cyan),0 3px 0 rgba(0,0,0,.25);line-height:1;}
+  #score small{font-size:18px;color:var(--ui-cyan);letter-spacing:2px;display:block;}
+  #level{margin-top:6px;font-size:22px;font-weight:700;color:var(--player-orange);
+      text-shadow:0 0 8px #ff7a1a,0 2px 0 rgba(0,0,0,.25);}
+  /* Command icons — right */
+  #cmds{position:fixed;right:18px;top:50%;transform:translateY(-50%);
+      display:flex;flex-direction:column;gap:18px;}
+  .cmd{width:60px;height:60px;border-radius:50%;border:3px solid var(--ui-cyan);
+      background:rgba(0,0,0,.3);display:grid;place-items:center;font-size:26px;
+      box-shadow:0 0 14px var(--ui-cyan);cursor:pointer;transition:transform .1s;}
+  .cmd:hover{transform:scale(1.08);}
+  .cmd.rocket{border-color:var(--neon-pink);box-shadow:0 0 14px var(--neon-pink);}
+  /* LEVEL UP burst — center */
+  #levelup{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;
+      opacity:0;transition:opacity .2s;}
+  #levelup.show{opacity:1;animation:pop .9s ease;}
+  #levelup span{font-size:74px;font-weight:800;letter-spacing:3px;
+      background:linear-gradient(90deg,#ff2ea6,#ffd700,#39ff14,#27e1ff,#ff2ea6);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+      text-shadow:0 0 24px rgba(255,255,255,.6);transform:rotate(-4deg);}
+  @keyframes pop{0%{transform:scale(.4)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+  /* demo controls */
+  #demo{position:fixed;top:10px;right:50%;transform:translateX(50%);
+      color:#fff;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:10px;
+      font-family:system-ui;font-size:12px;}
+  #demo button{font:inherit;cursor:pointer;margin-left:6px;}
+</style>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <div id="meter-label">DIST</div>
+  <div id="meter"><div id="meter-fill"></div></div>
+  <div id="meter-zero">0m</div>
+
+  <div id="stats">
+    <div id="score"><small>SCORE</small>12,500</div>
+    <div id="level">LEVEL 3</div>
+  </div>
+
+  <div id="cmds">
+    <div class="cmd rocket glow" title="Launch / Rocket">🚀</div>
+    <div class="cmd glow" title="Settings">⚙️</div>
+  </div>
+
+  <div id="levelup"><span>LEVEL UP!</span></div>
+
+  <div id="demo">HUD mockup —
+    <button onclick="document.getElementById('levelup').classList.toggle('show')">toggle LEVEL UP</button>
+  </div>
+</body>
+</html>
