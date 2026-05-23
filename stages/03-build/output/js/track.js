@@ -112,15 +112,10 @@ export class Track {
 
     if (i > 6 && i % CASTLE_EVERY === 0) {
       this._buildCastle(g, top, zc);
-    } else if (i > 3) {
-      const r = Math.random();
-      if (i > 10 && r < 0.16) {
-        this._addObstacle(g, Math.random() < 0.6 ? 'bar' : 'pillar', top, zc);
-      } else if (r < 0.7) {
-        const s = 1.0 + Math.random() * 0.4;
-        const bx = (Math.random() * 2 - 1) * (TRACK_HALF_WIDTH - 1.2);
-        this._addBlock(g, bx, top + s / 2, zc, s);
-      }
+    } else if (i > 3 && Math.random() < 0.6) {
+      const s = 1.0 + Math.random() * 0.4;
+      const bx = (Math.random() * 2 - 1) * (TRACK_HALF_WIDTH - 1.2);
+      this._addBlock(g, bx, top + s / 2, zc, s);
     }
 
     if (i > 0 && i % 8 === 0) {

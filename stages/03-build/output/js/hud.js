@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 export const HUD = {
   setScore(n) { $('score').childNodes[1].nodeValue = n.toLocaleString(); },
   setLevel(n) { $('level').textContent = 'LEVEL ' + n; },
+  setLives(n, total) { $('lives').textContent = '❤️'.repeat(Math.max(0, n)) + '🤍'.repeat(Math.max(0, total - n)); },
 
   // Distance meter fills on a sliding scale so it always reads sensibly.
   setDistance(meters) {

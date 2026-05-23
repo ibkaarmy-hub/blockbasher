@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   COLORS, ISLANDS, ISLAND_EVERY, LEVEL_DISTANCE, LEVEL_SPEED_MULT,
   LAUNCH_POWER_MIN, LAUNCH_POWER_MAX, BASH_SCORE, BASH_SPEED_BOOST, MAX_FORWARD,
+  LIVES, INVULN_MS, TRACK_HALF_WIDTH, STEP_HEIGHT, STEP_DEPTH,
 } from './constants.js';
 import { Track, treadY } from './track.js';
 import { createPlayer, updatePlayerVisual, triggerRainbow, applySkin } from './player.js';
@@ -38,6 +39,31 @@ const floor = new THREE.Mesh(
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -60;
 scene.add(floor);
+
+// flowing lava on both sides of the track (beyond the rails)
+function makeLavaTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#7a1500'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 70; i++) {
+    const cx = Math.random() * 128, cy = Math.random() * 128, r = 4 + Math.random() * 15;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, i % 3 ? '#ffd23f' : '#ff7a1a');
+    g.addColorStop(1, 'rgba(255,70,0,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 40);
+  return t;
+}
+const lavaTex = makeLavaTexture();
+const lavaMat = new THREE.MeshStandardMaterial({ map: lavaTex, emissive: 0xff5500, emissiveMap: lavaTex, emissiveIntensity: 1.4, roughness: 1 });
+const lavaGeo = new THREE.PlaneGeometry(40, 500);
+// tilt the lava to descend along the staircase slope so it stays level with the steps
+const LAVA_TILT = -Math.PI / 2 + Math.atan(STEP_HEIGHT / STEP_DEPTH);
+const lavaL = new THREE.Mesh(lavaGeo, lavaMat); lavaL.rotation.x = LAVA_TILT; lavaL.position.x = -(TRACK_HALF_WIDTH + 20);
+const lavaR = new THREE.Mesh(lavaGeo, lavaMat); lavaR.rotation.x = LAVA_TILT; lavaR.position.x = TRACK_HALF_WIDTH + 20;
+scene.add(lavaL, lavaR);
 
 // a cozy low-poly house (for Claude to live in) — sits on the floating islands
 function makeHouse() {
@@ -127,6 +153,7 @@ function explode(pos) {
 // ---- game state ----
 let state = STATE.AIM;
 let mult = 1, level = 0, bashScore = 0, island = -1;
+let lives = LIVES, invulnUntil = 0;
 let charge = 0, chargeDir = 1, charging = false;
 let steer = 0; // -1..1 from pointer drag
 let jumpRequested = false;
@@ -142,12 +169,15 @@ function resetRun() {
   track.reset();
   track.update(player.position.z);
   mult = 1; level = 0; bashScore = 0; charge = 0;
-  HUD.setScore(0); HUD.setLevel(0); HUD.setDistance(0); HUD.hideRunEnd();
+  lives = LIVES; invulnUntil = 0; player.visible = true;
+  HUD.setScore(0); HUD.setLevel(0); HUD.setDistance(0); HUD.setLives(lives, LIVES); HUD.hideRunEnd();
   setIsland(0);
   state = STATE.AIM;
   HUD.setHint('HOLD to charge power — release to LAUNCH');
   document.getElementById('make-castle').classList.add('show');
   document.getElementById('design-block').classList.add('show');
+  document.getElementById('explore-island').classList.add('show');
+  document.getElementById('lives').classList.remove('show');
 }
 
 function setIsland(idx) {
@@ -169,6 +199,8 @@ function launch() {
   HUD.setPower(0, false);
   document.getElementById('make-castle').classList.remove('show');
   document.getElementById('design-block').classList.remove('show');
+  document.getElementById('explore-island').classList.remove('show');
+  document.getElementById('lives').classList.add('show');
   HUD.setHint('STEER ←/→ · SPACE to JUMP · bash the blocks!');
   setTimeout(() => HUD.setHint(''), 2600);
 }
@@ -240,6 +272,43 @@ function openDesigner() {
 document.getElementById('design-block').onclick = openDesigner;
 document.getElementById('end-design').onclick = openDesigner;
 
+// explore an island
+let exploreIdx = 0, islandWasPaused = false;
+function renderIsland(idx) {
+  const isl = ISLANDS[((idx % ISLANDS.length) + ISLANDS.length) % ISLANDS.length];
+  document.getElementById('island-name').textContent = `🏝️ ${isl.name.toUpperCase()}`;
+  document.getElementById('island-scene').textContent = isl.emoji;
+  document.getElementById('island-scene').style.background =
+    `linear-gradient(180deg,#${isl.skyTop.toString(16).padStart(6, '0')},#${isl.ground.toString(16).padStart(6, '0')})`;
+  document.getElementById('island-blurb').textContent = isl.blurb;
+}
+document.getElementById('explore-island').onclick = () => {
+  exploreIdx = Math.max(0, island);
+  renderIsland(exploreIdx);
+  document.getElementById('island').classList.add('show');
+  islandWasPaused = paused; paused = true;
+};
+document.getElementById('island-next').onclick = () => { exploreIdx++; renderIsland(exploreIdx); };
+document.getElementById('island-leave').onclick = () => {
+  document.getElementById('island').classList.remove('show');
+  paused = islandWasPaused;
+};
+
+// go in the house
+let houseWasPaused = false;
+document.getElementById('cmd-house').onclick = () => {
+  const sk = activeSkin();
+  const hb = document.getElementById('house-block');
+  hb.style.background = '#' + sk.color.toString(16).padStart(6, '0');
+  hb.style.boxShadow = '0 0 16px #' + sk.emissive.toString(16).padStart(6, '0');
+  document.getElementById('house').classList.add('show');
+  houseWasPaused = paused; paused = true;
+};
+document.getElementById('house-leave').onclick = () => {
+  document.getElementById('house').classList.remove('show');
+  paused = houseWasPaused;
+};
+
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
@@ -283,12 +352,25 @@ function tick() {
     HUD.setScore(bashScore + Math.floor(dist));
     HUD.setDistance(dist);
 
-    // run ends on a hazard crash, knocked off the side, or dropped well below the tread
-    if (ev.crashed || ev.fell || player.position.y < treadY(player.position.z) - 8) endRun();
+    // hazard hit costs a life (with brief invulnerability + a stagger), not an instant loss
+    const now = performance.now();
+    if (ev.crashed && now > invulnUntil) {
+      lives--;
+      HUD.setLives(lives, LIVES);
+      invulnUntil = now + INVULN_MS;
+      player.userData.vel.z = Math.max(8, player.userData.vel.z * 0.5); // stagger
+      if (player.userData.vel.y < 8) player.userData.vel.y = 10;
+      if (lives <= 0) endRun();
+    }
+    // falling off the side, or dropping well below the tread, still ends the run
+    if (ev.fell || player.position.y < treadY(player.position.z) - 8) endRun();
   }
 
   updatePlayerVisual(player, dt);
-  track.animate(performance.now() / 1000);
+  // blink while invulnerable after a hit
+  const tnow = performance.now();
+  player.visible = (state === STATE.RUN && tnow < invulnUntil) ? (Math.floor(tnow / 90) % 2 === 0) : true;
+  track.animate(tnow / 1000);
 
   // particles
   for (const m of particles) {
@@ -308,6 +390,14 @@ function tick() {
   // keep the canyon floor below the descending track
   floor.position.z = player.position.z + 200;
   floor.position.y = treadY(player.position.z) - 45;
+
+  // lava flows and follows the staircase down on both sides
+  lavaTex.offset.y -= dt * 0.18;
+  lavaMat.emissiveIntensity = 1.25 + Math.sin(performance.now() / 1000 * 2) * 0.3;
+  // center the sloped lava on the player so its surface stays level with the nearby steps
+  const lavaY = treadY(player.position.z) - 0.45;
+  lavaL.position.z = lavaR.position.z = player.position.z;
+  lavaL.position.y = lavaR.position.y = lavaY;
 
   // moving islands: drift, bob, and recycle ahead as the player advances
   const it = performance.now() / 1000;

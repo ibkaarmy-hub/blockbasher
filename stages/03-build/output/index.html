@@ -22,6 +22,8 @@
   #meter{position:fixed;left:18px;top:10%;bottom:12%;width:34px;background:rgba(0,0,0,.25);border:2px solid var(--ui-cyan);border-radius:18px;box-shadow:0 0 12px var(--ui-cyan);overflow:hidden;}
   #meter-fill{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,var(--ui-cyan),#0bb3d6);transition:height .12s linear;}
   #dist-val{position:fixed;left:10px;bottom:9%;color:#fff;font-weight:700;font-size:13px;text-shadow:0 0 6px #000;}
+  #lives{position:fixed;left:50%;top:16px;transform:translateX(-50%);font-size:30px;letter-spacing:3px;filter:drop-shadow(0 0 6px rgba(0,0,0,.5));display:none;z-index:5;}
+  #lives.show{display:block;}
 
   /* Score / Level */
   #stats{position:fixed;left:64px;bottom:26px;color:#fff;}
@@ -41,10 +43,12 @@
   #make-castle.show{display:block;}
   #design-block{position:fixed;left:50%;top:68px;transform:translateX(-50%);font:800 19px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--ui-cyan);border:none;border-radius:16px;padding:13px 26px;cursor:pointer;box-shadow:0 0 18px var(--ui-cyan);z-index:6;display:none;white-space:nowrap;}
   #design-block.show{display:block;}
+  #explore-island{position:fixed;left:50%;top:122px;transform:translateX(-50%);font:800 19px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--neon-green);border:none;border-radius:16px;padding:13px 26px;cursor:pointer;box-shadow:0 0 18px var(--neon-green);z-index:6;display:none;white-space:nowrap;}
+  #explore-island.show{display:block;}
   #power-fill{height:100%;width:0%;background:linear-gradient(90deg,#39ff14,#ffd700,#ff2ea6);}
 
   /* Hint + LEVEL UP */
-  #hint{position:fixed;left:50%;top:128px;transform:translateX(-50%);color:#fff;font-weight:700;font-size:18px;text-shadow:0 0 8px #000;background:rgba(0,0,0,.25);padding:6px 16px;border-radius:12px;opacity:0;transition:opacity .3s;text-align:center;}
+  #hint{position:fixed;left:50%;top:182px;transform:translateX(-50%);color:#fff;font-weight:700;font-size:18px;text-shadow:0 0 8px #000;background:rgba(0,0,0,.25);padding:6px 16px;border-radius:12px;opacity:0;transition:opacity .3s;text-align:center;}
   #levelup{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;}
   #levelup.show{opacity:1;animation:pop .9s ease;}
   #levelup span{font-size:74px;font-weight:800;letter-spacing:3px;background:linear-gradient(90deg,#ff2ea6,#ffd700,#39ff14,#27e1ff,#ff2ea6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 24px rgba(255,255,255,.6);transform:rotate(-4deg);}
@@ -100,6 +104,28 @@
   .design-rows label{color:#fff;font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:6px;align-items:center;}
   .design-rows input[type=color]{width:70px;height:46px;border:none;border-radius:10px;background:none;cursor:pointer;}
   #design-save{font:800 18px "Baloo 2",sans-serif;color:#1a1f2b;background:var(--neon-green);border:none;border-radius:12px;padding:10px 24px;cursor:pointer;box-shadow:0 0 14px var(--neon-green);}
+
+  /* Claude's house */
+  #house{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.7);z-index:30;}
+  #house.show{display:grid;}
+  .house-card{background:#241b12;border:3px solid #e0a96d;border-radius:22px;padding:26px 30px;width:min(92vw,420px);box-shadow:0 0 30px #e0a96d;text-align:center;}
+  .house-card h2{color:#ffcf8f;font-size:24px;letter-spacing:1px;text-shadow:0 0 10px #b9742f;margin-bottom:14px;}
+  .house-scene{background:linear-gradient(180deg,#3a2a1a,#1c140c);border-radius:14px;padding:18px;margin-bottom:14px;}
+  .house-scene .window{font-size:30px;background:#0c1230;border-radius:10px;padding:8px;margin-bottom:12px;}
+  .house-scene .room{font-size:46px;letter-spacing:8px;}
+  .hblock{display:inline-block;width:48px;height:48px;border-radius:11px;background:#ff7a1a;color:#fff;font-weight:800;font-size:22px;line-height:48px;text-align:center;vertical-align:middle;box-shadow:0 0 14px #ff7a1a;animation:hbob 1.4s ease-in-out infinite;}
+  @keyframes hbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .house-msg{color:#f1e2cf;font-size:15px;line-height:1.5;margin-bottom:16px;}
+  #house-leave{font:800 18px "Baloo 2",sans-serif;color:#241b12;background:#ffcf8f;border:none;border-radius:12px;padding:10px 26px;cursor:pointer;box-shadow:0 0 14px #e0a96d;}
+
+  /* Island explorer */
+  #island{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.66);z-index:30;}
+  #island.show{display:grid;}
+  .island-card{background:#13202a;border:3px solid var(--neon-green);border-radius:22px;padding:24px 28px;width:min(92vw,440px);box-shadow:0 0 30px var(--neon-green);text-align:center;}
+  .island-card h2{color:#bdf7c0;font-size:24px;letter-spacing:1px;text-shadow:0 0 10px #39ff14;margin-bottom:14px;}
+  .island-scene{font-size:54px;letter-spacing:6px;border-radius:14px;padding:26px 10px;margin-bottom:14px;background:linear-gradient(180deg,#cdeafc,#a8d8c0);}
+  #island-blurb{color:#e7f1e8;font-size:15px;line-height:1.5;margin-bottom:16px;}
+  #island-next{font:800 17px "Baloo 2",sans-serif;color:#13202a;background:var(--neon-green);border:none;border-radius:12px;padding:10px 22px;cursor:pointer;box-shadow:0 0 14px var(--neon-green);}
 </style>
 </head>
 <body>
@@ -108,6 +134,7 @@
   <div id="meter-label">DIST</div>
   <div id="meter"><div id="meter-fill"></div></div>
   <div id="dist-val">0m</div>
+  <div id="lives">❤️❤️❤️</div>
 
   <div id="stats">
     <div id="score"><small>SCORE</small>0</div>
@@ -118,6 +145,7 @@
     <div id="cmd-rocket" class="cmd" title="Launch / Boost">🚀</div>
     <div id="cmd-stop" class="cmd" title="Stop run">⏹️</div>
     <div id="cmd-build" class="cmd" title="Build your castle">🏰</div>
+    <div id="cmd-house" class="cmd" title="Go in the house">🏠</div>
     <div id="cmd-shop" class="cmd" title="Skins / Store">🛒</div>
     <div id="cmd-gear" class="cmd" title="Pause">⚙️</div>
   </div>
@@ -125,6 +153,7 @@
   <div id="power"><div id="power-fill"></div></div>
   <button id="make-castle">🏰 MAKE YOUR OWN CASTLE</button>
   <button id="design-block">🎨 DESIGN YOUR OWN BLOCK</button>
+  <button id="explore-island">🏝️ EXPLORE AN ISLAND</button>
   <div id="hint"></div>
   <div id="levelup"><span>LEVEL UP!</span></div>
 
@@ -155,6 +184,30 @@
         <button id="design-save">SAVE</button>
         <button id="design-close" class="ghost-btn2">CLOSE</button>
       </div>
+    </div>
+  </div>
+
+  <div id="island">
+    <div class="island-card">
+      <h2 id="island-name">🏝️ MINT ISLE</h2>
+      <div id="island-scene" class="island-scene">🏠🌴🌴⛰️</div>
+      <p id="island-blurb">A breezy turquoise isle.</p>
+      <div class="builder-btns">
+        <button id="island-next">NEXT ISLAND ➡️</button>
+        <button id="island-leave" class="ghost-btn2">LEAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="house">
+    <div class="house-card">
+      <h2>🏠 CLAUDE'S HOUSE</h2>
+      <div class="house-scene">
+        <div class="window">🌙✨</div>
+        <div class="room">🔥 <span id="house-block" class="hblock">:)</span> 🛋️</div>
+      </div>
+      <p class="house-msg">Welcome in! Thanks for building me a home in the sky.<br>Pull up a chair by the fire. 🍵</p>
+      <button id="house-leave">LEAVE</button>
     </div>
   </div>
 

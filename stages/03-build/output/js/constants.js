@@ -23,6 +23,8 @@ export const MAX_STRAFE = 9;           // top lateral speed (u/s) — crisp stee
 export const STRAFE_RESPONSE = 12;     // how fast lateral speed eases to target
 export const CUBE_SIZE = 1.0;          // player cube edge length
 export const MAX_FORWARD = 40;         // safety cap on forward speed
+export const LIVES = 3;                // hearts — an obstacle hit costs one, not the whole run
+export const INVULN_MS = 1300;         // invulnerability window after a hit
 
 // Colors (from _config/design-system.md)
 export const COLORS = {
@@ -42,8 +44,8 @@ export const COLORS = {
 
 // Island accent palettes (cycled every ISLAND_EVERY levels). Steps stay blue/orange.
 export const ISLANDS = [
-  { ground: 0xf4c9a3, skyTop: 0xffd9a0, skyBottom: 0xffb36b, arch: 0x39ff14 }, // desert
-  { ground: 0xa8d8c0, skyTop: 0xcdeafc, skyBottom: 0x8fd0e6, arch: 0xff2ea6 }, // mint isle
-  { ground: 0xd8b3e8, skyTop: 0xffe0f0, skyBottom: 0xd79be0, arch: 0x39ff14 }, // candy
-  { ground: 0xf2d49b, skyTop: 0xffe8b0, skyBottom: 0xffc46b, arch: 0x27e1ff }, // dunes
+  { ground: 0xf4c9a3, skyTop: 0xffd9a0, skyBottom: 0xffb36b, arch: 0x39ff14, name: 'Desert Canyon', emoji: '🏜️🌵🏠🐫', blurb: 'Sun-baked peach cliffs and golden sand as far as the eye can see.' },
+  { ground: 0xa8d8c0, skyTop: 0xcdeafc, skyBottom: 0x8fd0e6, arch: 0xff2ea6, name: 'Mint Isle', emoji: '🏝️🌴🏠🐚', blurb: 'A breezy turquoise isle with palm trees and cool minty air.' },
+  { ground: 0xd8b3e8, skyTop: 0xffe0f0, skyBottom: 0xd79be0, arch: 0x39ff14, name: 'Candy Cove', emoji: '🍭🍬🏠🧁', blurb: 'Everything here is sweet — lavender skies and sugar-dusted hills.' },
+  { ground: 0xf2d49b, skyTop: 0xffe8b0, skyBottom: 0xffc46b, arch: 0x27e1ff, name: 'Golden Dunes', emoji: '🏖️⛱️🏠🌅', blurb: 'Rolling golden dunes under a warm amber sunset.' },
 ];
