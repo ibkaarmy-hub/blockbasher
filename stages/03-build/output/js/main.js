@@ -3,9 +3,11 @@ import {
   COLORS, ISLANDS, ISLAND_EVERY, LEVEL_DISTANCE, LEVEL_SPEED_MULT,
   LAUNCH_POWER_MIN, LAUNCH_POWER_MAX, BASH_SCORE, BASH_SPEED_BOOST, MAX_FORWARD,
   LIVES, INVULN_MS, TRACK_HALF_WIDTH, STEP_HEIGHT, STEP_DEPTH,
+  GROWTH_PER_LEVEL, MAX_GROWTH,
 } from './constants.js';
 import { Track, treadY } from './track.js';
-import { createPlayer, updatePlayerVisual, triggerRainbow, applySkin } from './player.js';
+import { createPlayer, updatePlayerVisual, triggerRainbow, applySkin, growPlayer, resetPlayerSize } from './player.js';
+import { unlockAudio, playJump, playBash, playLevelUp } from './audio.js';
 import { stepPhysics } from './physics.js';
 import { HUD } from './hud.js';
 import { Store, renderStore } from './store.js';
@@ -166,6 +168,7 @@ function resetRun() {
   player.userData.onRail = false;
   player.userData.lastSkimZ = 0;
   player.userData.jumping = false;
+  resetPlayerSize(player);
   track.reset();
   track.update(player.position.z);
   mult = 1; level = 0; bashScore = 0; charge = 0;
@@ -201,7 +204,7 @@ function launch() {
   document.getElementById('design-block').classList.remove('show');
   document.getElementById('explore-island').classList.remove('show');
   document.getElementById('lives').classList.add('show');
-  HUD.setHint('STEER ←/→ · SPACE to JUMP · bash the blocks!');
+  HUD.setHint('DRAG to STEER · TAP or SPACE to JUMP · bash the blocks!');
   setTimeout(() => HUD.setHint(''), 2600);
 }
 
@@ -216,21 +219,33 @@ function endRun() {
 
 // ---- input ----
 addEventListener('keydown', e => {
+  unlockAudio();
   keys.add(e.key.toLowerCase());
   if (e.key === ' ' || e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') { jumpRequested = true; e.preventDefault(); }
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 
+// Touch/mouse: hold to charge & launch (aim). In a run, DRAG sideways to steer and a
+// quick TAP jumps — so mobile players get a jump without a dedicated button.
+const TAP_MS = 250, TAP_SLOP = 8;
+let ptrDownX = 0, ptrDownT = 0, ptrMoved = false;
 const dom = renderer.domElement;
 dom.addEventListener('pointerdown', e => {
+  unlockAudio();
   if (state === STATE.AIM) { charging = true; }
-  else if (state === STATE.RUN) { steer = ((e.clientX / innerWidth) * 2 - 1); }
+  else if (state === STATE.RUN) { ptrDownX = e.clientX; ptrDownT = performance.now(); ptrMoved = false; }
 });
 dom.addEventListener('pointermove', e => {
-  if (state === STATE.RUN && e.buttons) steer = ((e.clientX / innerWidth) * 2 - 1);
+  if (state === STATE.RUN && e.buttons) {
+    if (Math.abs(e.clientX - ptrDownX) > TAP_SLOP) ptrMoved = true;
+    if (ptrMoved) steer = ((e.clientX / innerWidth) * 2 - 1);
+  }
 });
 dom.addEventListener('pointerup', () => {
   if (state === STATE.AIM && charging) { charging = false; launch(); }
+  else if (state === STATE.RUN && !ptrMoved && performance.now() - ptrDownT < TAP_MS) {
+    jumpRequested = true;
+  }
   steer = 0;
 });
 
@@ -334,7 +349,9 @@ function tick() {
     const ev = stepPhysics(player, track, dt, dir, mult, jumpRequested);
     jumpRequested = false;
 
+    if (ev.jumped) playJump();
     if (ev.bashed.length) {
+      playBash();
       for (const b of ev.bashed) { explode(b.mesh.position); b.mesh.visible = false; bashScore += BASH_SCORE; }
     }
     if (ev.railHit) player.userData.vel.x += (Math.random() - 0.5) * 4; // wobble
@@ -346,7 +363,8 @@ function tick() {
     const newLevel = Math.floor(dist / LEVEL_DISTANCE);
     if (newLevel > level) {
       level = newLevel; mult *= LEVEL_SPEED_MULT;
-      triggerRainbow(player, 1.0); HUD.showLevelUp(); HUD.setLevel(level);
+      growPlayer(player, GROWTH_PER_LEVEL, MAX_GROWTH);
+      triggerRainbow(player, 1.0); HUD.showLevelUp(); HUD.setLevel(level); playLevelUp();
       setIsland(Math.floor(level / ISLAND_EVERY));
     }
     HUD.setScore(bashScore + Math.floor(dist));

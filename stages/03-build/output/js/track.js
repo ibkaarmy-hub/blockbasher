@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COLORS, STEP_HEIGHT, STEP_DEPTH, TRACK_HALF_WIDTH, ISLANDS, ISLAND_EVERY } from './constants.js';
+import { COLORS, STEP_HEIGHT, STEP_DEPTH, TRACK_HALF_WIDTH, ISLANDS, ISLAND_EVERY, LEVEL_DISTANCE } from './constants.js';
 import { Castle, CASTLE_COLS, CASTLE_ROWS } from './castle.js';
 
 export const treadY = (z) => (z < 0 ? 0 : -Math.floor(z / STEP_DEPTH) * STEP_HEIGHT);
@@ -51,6 +51,9 @@ export class Track {
     this._hazMat = new THREE.MeshStandardMaterial({ color: 0xff3322, emissive: 0xff2200, emissiveIntensity: 0.65, roughness: 0.6 });
     this._barGeo = new THREE.BoxGeometry(TRACK_HALF_WIDTH * 2 - 0.6, 1.0, 0.7);
     this._pillarGeo = new THREE.BoxGeometry(1.8, 3.2, 1.0);
+    // spike trap: a cluster of metallic cones — jump over or steer around. Count grows each level.
+    this._spikeGeo = new THREE.ConeGeometry(0.42, 1.4, 6);
+    this._spikeMat = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.6, roughness: 0.3, emissive: 0xff2200, emissiveIntensity: 0.28, flatShading: true });
   }
 
   islandFor(index) {
@@ -78,6 +81,22 @@ export class Track {
     m.position.set(x, top + h / 2 + 0.05, zc);
     group.add(m);
     const entry = { mesh: m, box: new THREE.Box3().setFromObject(m) };
+    this.obstacles.push(entry);
+    group.userData.obstacleEntries.push(entry);
+  }
+
+  // A spike trap: a short row of cones at a random lane. Hitting it crashes the run.
+  _addSpike(group, top, zc) {
+    const sp = new THREE.Group();
+    for (let k = -1; k <= 1; k++) {
+      const cone = new THREE.Mesh(this._spikeGeo, this._spikeMat);
+      cone.position.set(k * 0.5, 0.7, 0);
+      sp.add(cone);
+    }
+    const x = (Math.random() * 2 - 1) * (TRACK_HALF_WIDTH - 1.8);
+    sp.position.set(x, top, zc);
+    group.add(sp);
+    const entry = { mesh: sp, box: new THREE.Box3().setFromObject(sp) };
     this.obstacles.push(entry);
     group.userData.obstacleEntries.push(entry);
   }
@@ -112,10 +131,18 @@ export class Track {
 
     if (i > 6 && i % CASTLE_EVERY === 0) {
       this._buildCastle(g, top, zc);
-    } else if (i > 3 && Math.random() < 0.6) {
-      const s = 1.0 + Math.random() * 0.4;
-      const bx = (Math.random() * 2 - 1) * (TRACK_HALF_WIDTH - 1.2);
-      this._addBlock(g, bx, top + s / 2, zc, s);
+    } else {
+      // Spikes scale with level: ~(level + 1) traps spread across each level's steps.
+      const level = Math.floor((i * STEP_DEPTH) / LEVEL_DISTANCE);
+      const stepsPerLevel = LEVEL_DISTANCE / STEP_DEPTH;
+      const spikeChance = (level + 1) / stepsPerLevel;
+      if (i > 4 && Math.random() < spikeChance) {
+        this._addSpike(g, top, zc);
+      } else if (i > 3 && Math.random() < 0.6) {
+        const s = 1.0 + Math.random() * 0.4;
+        const bx = (Math.random() * 2 - 1) * (TRACK_HALF_WIDTH - 1.2);
+        this._addBlock(g, bx, top + s / 2, zc, s);
+      }
     }
 
     if (i > 0 && i % 8 === 0) {

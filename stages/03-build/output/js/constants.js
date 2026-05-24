@@ -14,6 +14,8 @@ export const RAIL_PENALTY = 4;         // forward speed lost on rail graze
 export const LEVEL_DISTANCE = 250;     // meters per level
 export const LEVEL_SPEED_MULT = 1.08;  // permanent compounding multiplier per level
 export const ISLAND_EVERY = 5;         // levels between island palette swaps
+export const GROWTH_PER_LEVEL = 1.1;   // player cube grows 10% fatter each level
+export const MAX_GROWTH = 2.5;         // cap so the cube still fits between the rails
 export const STEP_HEIGHT = 1.2;        // vertical drop per step (u)
 export const STEP_DEPTH = 3.0;         // forward run per step (u)
 
