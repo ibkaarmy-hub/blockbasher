@@ -4,7 +4,9 @@ name: Deploy game to GitHub Pages
 # Runs when main updates, or on demand from the Actions tab (workflow_dispatch).
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - claude/mobile-tap-sounds-block-growth-JpLPt
   workflow_dispatch:
 
 permissions:
