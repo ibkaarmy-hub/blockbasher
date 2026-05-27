@@ -6,15 +6,19 @@ import {
 import { treadY } from './track.js';
 
 const _cubeBox = new THREE.Box3();
-const _half = new THREE.Vector3(CUBE_SIZE / 2, CUBE_SIZE / 2, CUBE_SIZE / 2);
-const RAIL_LIMIT = TRACK_HALF_WIDTH - CUBE_SIZE / 2;
+const _size = new THREE.Vector3();
 const FALL_LIMIT = TRACK_HALF_WIDTH + 2.5;
 
 // Advance the player one frame. Returns events for the game loop to react to.
 export function stepPhysics(player, track, dt, steerDir, mult, jump) {
   const d = player.userData;
   const v = d.vel;
-  const ev = { bounced: false, bashed: [], railHit: false, fell: false, crashed: false };
+  const ev = { bounced: false, bashed: [], railHit: false, fell: false, crashed: false, jumped: false };
+
+  // current cube size (grows on level-up) drives all collision extents
+  const size = d.size || CUBE_SIZE;
+  const halfSize = size / 2;
+  const RAIL_LIMIT = TRACK_HALF_WIDTH - halfSize;
 
   // forward + gravity
   v.y += GRAVITY * dt;
@@ -22,8 +26,8 @@ export function stepPhysics(player, track, dt, steerDir, mult, jump) {
 
   // jump — only when grounded/skimming; breaks the skim ceiling until it lands
   if (jump && !d.jumping) {
-    const groundCeil = treadY(player.position.z) + CUBE_SIZE / 2 + MAX_HOVER;
-    if (player.position.y <= groundCeil + 0.15) { v.y = JUMP_VELOCITY; d.jumping = true; }
+    const groundCeil = treadY(player.position.z) + halfSize + MAX_HOVER;
+    if (player.position.y <= groundCeil + 0.15) { v.y = JUMP_VELOCITY; d.jumping = true; ev.jumped = true; }
   }
 
   // lateral steering — ease toward a target strafe speed (crisp, controllable).
@@ -38,7 +42,7 @@ export function stepPhysics(player, track, dt, steerDir, mult, jump) {
   // Keep the cube hugging the descending steps. It bounces on the tread, and a
   // skim ceiling (which tracks the slope) stops it floating above fast-dropping stairs.
   const ty = treadY(player.position.z);
-  const floorY = ty + CUBE_SIZE / 2;
+  const floorY = ty + halfSize;
   const ceilY = floorY + MAX_HOVER;
   if (d.lastSkimZ === undefined) d.lastSkimZ = 0;
   if (player.position.y <= floorY && v.y < 0) {
@@ -72,7 +76,8 @@ export function stepPhysics(player, track, dt, steerDir, mult, jump) {
   }
 
   // grey-block collisions
-  _cubeBox.setFromCenterAndSize(player.position, _half.clone().multiplyScalar(2));
+  _size.set(size, size, size);
+  _cubeBox.setFromCenterAndSize(player.position, _size);
   for (const b of track.blocks) {
     if (b.alive && _cubeBox.intersectsBox(b.box)) {
       b.alive = false;

@@ -37,6 +37,7 @@ export function createPlayer(skin) {
     cube, edges, baseMat, faceMat,
     vel: new THREE.Vector3(0, 0, 0),
     rainbow: 0, skin: null,
+    growth: 1, size: CUBE_SIZE,
   };
   applySkin(group, skin);
   return group;
@@ -77,4 +78,19 @@ export function updatePlayerVisual(player, dt) {
 
 export function triggerRainbow(player, seconds = 1.0) {
   player.userData.rainbow = seconds;
+}
+
+// Grow the cube by `factor` (clamped to `max`). Physics reads userData.size for collisions.
+export function growPlayer(player, factor, max) {
+  const d = player.userData;
+  d.growth = Math.min(max, d.growth * factor);
+  d.size = CUBE_SIZE * d.growth;
+  player.scale.setScalar(d.growth);
+}
+
+export function resetPlayerSize(player) {
+  const d = player.userData;
+  d.growth = 1;
+  d.size = CUBE_SIZE;
+  player.scale.setScalar(1);
 }
